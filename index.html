@@ -1,0 +1,359 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GLOW BEAUTY</title>
+
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #fff8fb;
+  color: #333;
+}
+header {
+  background: linear-gradient(120deg,#f7b5d0,#fff,#e9c46a);
+  text-align: center;
+  padding: 28px 12px;
+}
+header h1 {
+  color: #bd477c;
+  font-size: 35px;
+  margin: 5px;
+}
+header p { color: #694050; }
+nav {
+  background: #d96b9c;
+  padding: 13px;
+  text-align: center;
+}
+nav a {
+  color: white;
+  text-decoration: none;
+  margin: 0 12px;
+  font-weight: bold;
+}
+h2 {
+  text-align: center;
+  color: #c44e83;
+  margin-top: 30px;
+}
+.intro {
+  text-align: center;
+  padding: 15px;
+}
+.products {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(210px,1fr));
+  gap: 18px;
+  padding: 20px;
+  max-width: 1100px;
+  margin: auto;
+}
+.product {
+  background: white;
+  border: 1px solid #f0c5d8;
+  border-radius: 14px;
+  padding: 13px;
+  text-align: center;
+  box-shadow: 0 3px 12px #00000010;
+}
+.product img {
+  width: 100%;
+  height: 190px;
+  object-fit: cover;
+  border-radius: 10px;
+  background: #fce7f0;
+}
+.product h3 { color: #bd477c; }
+.price {
+  color: #b28a28;
+  font-size: 19px;
+  font-weight: bold;
+}
+button {
+  background: #d96b9c;
+  border: none;
+  color: white;
+  padding: 11px 16px;
+  border-radius: 7px;
+  cursor: pointer;
+  margin: 5px;
+}
+button:hover { background: #b9477b; }
+.admin, .login, .cart {
+  background: white;
+  max-width: 600px;
+  margin: 25px auto;
+  padding: 20px;
+  border: 1px solid #eac2d3;
+  border-radius: 12px;
+}
+input {
+  width: 100%;
+  padding: 12px;
+  margin: 7px 0;
+  border: 1px solid #ddb5c7;
+  border-radius: 6px;
+}
+.admin { display: none; }
+#message { color: #bd477c; }
+footer {
+  text-align: center;
+  background: #f4d6e3;
+  padding: 20px;
+  margin-top: 30px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>GLOW BEAUTY</h1>
+  <p>Révèle ta beauté avec élégance ✨</p>
+</header>
+
+<nav>
+  <a href="#produits">Produits</a>
+  <a href="#panier">Panier</a>
+  <a href="#connexion">Administration</a>
+</nav>
+
+<section class="intro">
+  <h2>Bienvenue chez GLOW BEAUTY</h2>
+  <p>Découvre nos produits beauté à petits prix.</p>
+</section>
+
+<h2 id="produits">Nos produits</h2>
+<div class="products" id="listeProduits"></div>
+
+<section class="cart" id="panier">
+  <h2>Mon panier</h2>
+  <div id="contenuPanier">Ton panier est vide.</div>
+  <p id="total"></p>
+  <input id="nomClient" placeholder="Ton nom">
+  <input id="adresseClient" placeholder="Ton quartier ou adresse">
+  <button onclick="commander()">Commander sur WhatsApp</button>
+</section>
+
+<section class="login" id="connexion">
+  <h2>Espace administrateur</h2>
+  <input type="password" id="password" placeholder="Mot de passe">
+  <button onclick="connexion()">Se connecter</button>
+  <p id="message"></p>
+</section>
+
+<section class="admin" id="admin">
+  <h2>Ajouter un produit</h2>
+
+  <input id="nomProduit" placeholder="Nom du produit">
+  <input id="prixProduit" type="number" placeholder="Prix en FCFA">
+  <label>Photo du produit :</label>
+  <input id="photoProduit" type="file" accept="image/*">
+
+  <button onclick="ajouterProduit()">Enregistrer le produit</button>
+  <button onclick="deconnexion()">Se déconnecter</button>
+
+  <p id="messageAdmin"></p>
+  <h3>Gérer mes produits</h3>
+  <div id="gestionProduits"></div>
+</section>
+
+<footer>
+  <h3>GLOW BEAUTY</h3>
+  <p>Merci pour votre confiance 💗</p>
+  <p>Commandes WhatsApp : 76 271 43 75</p>
+</footer>
+
+<script>
+const PHONE = "221788254768";
+const PASSWORD = "gueyekhassida";
+
+let produits = JSON.parse(localStorage.getItem("glowProducts") || "[]");
+let panier = [];
+
+function sauvegarder() {
+  localStorage.setItem("glowProducts", JSON.stringify(produits));
+}
+
+function afficherProduits() {
+  const liste = document.getElementById("listeProduits");
+  liste.innerHTML = "";
+
+  produits.forEach((p, index) => {
+    liste.innerHTML += `
+      <div class="product">
+        <img src="${p.photo}" alt="${p.nom}">
+        <h3>${p.nom}</h3>
+        <p class="price">${p.prix} FCFA</p>
+        <button onclick="ajouterPanier(${index})">
+          Ajouter au panier
+        </button>
+      </div>`;
+  });
+
+  afficherGestion();
+}
+
+function connexion() {
+  const mdp = document.getElementById("password").value;
+
+  if (mdp === PASSWORD) {
+    document.getElementById("admin").style.display = "block";
+    document.getElementById("connexion").style.display = "none";
+    afficherGestion();
+  } else {
+    document.getElementById("message").textContent =
+      "Mot de passe incorrect !";
+  }
+}
+
+function deconnexion() {
+  document.getElementById("admin").style.display = "none";
+  document.getElementById("connexion").style.display = "block";
+  document.getElementById("password").value = "";
+}
+
+function ajouterProduit() {
+  const nom = document.getElementById("nomProduit").value.trim();
+  const prix = Number(document.getElementById("prixProduit").value);
+  const fichier = document.getElementById("photoProduit").files[0];
+
+  if (!nom || prix <= 0 || !fichier) {
+    alert("Remplis le nom, le prix et choisis une photo.");
+    return;
+  }
+
+  const lecteur = new FileReader();
+
+  lecteur.onload = function(e) {
+    const image = new Image();
+
+    image.onload = function() {
+      const canvas = document.createElement("canvas");
+      const max = 700;
+      const ratio = Math.min(1, max / Math.max(image.width,image.height));
+
+      canvas.width = image.width * ratio;
+      canvas.height = image.height * ratio;
+
+      canvas.getContext("2d").drawImage(
+        image, 0, 0, canvas.width, canvas.height
+      );
+
+      const photo = canvas.toDataURL("image/jpeg", 0.7);
+
+      produits.push({nom, prix, photo});
+      sauvegarder();
+      afficherProduits();
+
+      document.getElementById("nomProduit").value = "";
+      document.getElementById("prixProduit").value = "";
+      document.getElementById("photoProduit").value = "";
+      document.getElementById("messageAdmin").textContent =
+        "Produit enregistré avec succès !";
+    };
+
+    image.src = e.target.result;
+  };
+
+  lecteur.readAsDataURL(fichier);
+}
+
+function afficherGestion() {
+  const zone = document.getElementById("gestionProduits");
+  if (!zone) return;
+
+  zone.innerHTML = "";
+
+  produits.forEach((p, index) => {
+    zone.innerHTML += `
+      <p>
+        ${p.nom} - ${p.prix} FCFA
+        <button onclick="supprimerProduit(${index})">Supprimer</button>
+      </p>`;
+  });
+}
+
+function supprimerProduit(index) {
+  if (confirm("Supprimer ce produit ?")) {
+    produits.splice(index, 1);
+    sauvegarder();
+    afficherProduits();
+  }
+}
+
+function ajouterPanier(index) {
+  panier.push(produits[index]);
+  afficherPanier();
+}
+
+function afficherPanier() {
+  const zone = document.getElementById("contenuPanier");
+  zone.innerHTML = "";
+
+  let total = 0;
+
+  panier.forEach((p, index) => {
+    total += p.prix;
+    zone.innerHTML += `
+      <p>${p.nom} : ${p.prix} FCFA
+      <button onclick="retirerPanier(${index})">Retirer</button>
+      </p>`;
+  });
+
+  if (panier.length === 0) {
+    zone.textContent = "Ton panier est vide.";
+  }
+
+  document.getElementById("total").textContent =
+    "Total : " + total + " FCFA";
+}
+
+function retirerPanier(index) {
+  panier.splice(index, 1);
+  afficherPanier();
+}
+
+function commander() {
+  if (panier.length === 0) {
+    alert("Ton panier est vide.");
+    return;
+  }
+
+  const nom = document.getElementById("nomClient").value.trim();
+  const adresse = document.getElementById("adresseClient").value.trim();
+
+  if (!nom || !adresse) {
+    alert("Entre ton nom et ton quartier.");
+    return;
+  }
+
+  let total = 0;
+  let message = "Bonjour GLOW BEAUTY ! Je souhaite commander :\n\n";
+
+  panier.forEach(p => {
+    message += "- " + p.nom + " : " + p.prix + " FCFA\n";
+    total += p.prix;
+  });
+
+  message += "\nTotal : " + total + " FCFA";
+  message += "\nNom : " + nom;
+  message += "\nQuartier : " + adresse;
+
+  window.open(
+    "https://wa.me/" + PHONE + "?text=" + encodeURIComponent(message),
+    "_blank"
+  );
+}
+
+afficherProduits();
+afficherPanier();
+</script>
+
+</body>
+</html>
